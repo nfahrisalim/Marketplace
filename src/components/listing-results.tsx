@@ -14,12 +14,18 @@ const listClass = "flex flex-col gap-4";
 const linkClass =
   "group rounded-3xl outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background";
 
-function GridItem({ listing }: { listing: Listing }) {
+type ItemProps = { listing: Listing; eager: boolean };
+
+// The first row is visible on load, so its photos should not be lazy.
+const EAGER_COUNT = 5;
+
+function GridItem({ listing, eager }: ItemProps) {
   return (
     <Link href={`/item/${listing.id}`} className={`${linkClass} block`}>
       <ListingPhoto
         src={listing.image_url}
         alt={listing.title}
+        eager={eager}
         sizes="(min-width: 1280px) 16vw, (min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw"
         className="aspect-square"
       />
@@ -34,7 +40,7 @@ function GridItem({ listing }: { listing: Listing }) {
   );
 }
 
-function ListItem({ listing }: { listing: Listing }) {
+function ListItem({ listing, eager }: ItemProps) {
   return (
     <Link
       href={`/item/${listing.id}`}
@@ -43,6 +49,7 @@ function ListItem({ listing }: { listing: Listing }) {
       <ListingPhoto
         src={listing.image_url}
         alt={listing.title}
+        eager={eager}
         sizes="160px"
         className="size-28 shrink-0 rounded-2xl sm:size-40"
       />
@@ -72,9 +79,9 @@ export function ListingResults({
   const Item = view === "list" ? ListItem : GridItem;
   return (
     <ul className={view === "list" ? listClass : gridClass}>
-      {listings.map((listing) => (
+      {listings.map((listing, index) => (
         <li key={listing.id} className="min-w-0">
-          <Item listing={listing} />
+          <Item listing={listing} eager={index < EAGER_COUNT} />
         </li>
       ))}
     </ul>

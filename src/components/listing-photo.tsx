@@ -13,6 +13,7 @@ export function ListingPhoto({
   sizes,
   contain = false,
   preload = false,
+  eager = false,
   className,
 }: {
   src: string | null;
@@ -20,6 +21,7 @@ export function ListingPhoto({
   sizes: string;
   contain?: boolean;
   preload?: boolean;
+  eager?: boolean;
   className?: string;
 }) {
   // next/image throws on unknown hosts, so anything unexpected is skipped.
@@ -49,6 +51,7 @@ export function ListingPhoto({
           fill
           sizes={sizes}
           preload={preload}
+          loading={eager ? "eager" : undefined}
           className={contain ? "object-contain" : "object-cover"}
         />
       )}
