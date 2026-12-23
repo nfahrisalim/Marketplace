@@ -1,5 +1,9 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
+import { ConfigError } from "@/lib/config-error";
+
+export type ListingStatus = "available" | "sold";
+
 export type Listing = {
   id: string;
   title: string;
@@ -9,6 +13,8 @@ export type Listing = {
   seller_email: string;
   image_url: string | null;
   location: string | null;
+  status: ListingStatus;
+  sold_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -22,8 +28,43 @@ export type Message = {
   created_at: string;
 };
 
-export type NewListing = Omit<Listing, "id" | "created_at" | "updated_at">;
+export type Seller = {
+  id: string;
+  email: string;
+  stripe_account_id: string;
+  charges_enabled: boolean;
+  details_submitted: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+/** `refund_needed` means another buyer paid for the same item first. */
+export type OrderStatus = "paid" | "refund_needed";
+
+/** Amounts are in cents. */
+export type Order = {
+  id: string;
+  listing_id: string | null;
+  buyer_email: string | null;
+  seller_email: string;
+  seller_stripe_account_id: string;
+  amount_total: number;
+  platform_fee_amount: number;
+  currency: string;
+  stripe_checkout_session_id: string;
+  stripe_payment_intent_id: string | null;
+  status: OrderStatus;
+  created_at: string;
+};
+
+type SaleFields = Pick<Listing, "status" | "sold_at">;
+export type NewListing = Omit<
+  Listing,
+  "id" | "created_at" | "updated_at" | keyof SaleFields
+>;
 export type NewMessage = Omit<Message, "id" | "created_at">;
+export type NewSeller = Omit<Seller, "id" | "created_at" | "updated_at">;
+export type NewOrder = Omit<Order, "id" | "created_at">;
 
 export type Database = {
   public: {
@@ -31,7 +72,7 @@ export type Database = {
       listings: {
         Row: Listing;
         Insert: NewListing;
-        Update: Partial<NewListing>;
+        Update: Partial<NewListing & SaleFields>;
         Relationships: [];
       };
       messages: {
@@ -41,6 +82,26 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "messages_listing_id_fkey";
+            columns: ["listing_id"];
+            isOneToOne: false;
+            referencedRelation: "listings";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sellers: {
+        Row: Seller;
+        Insert: NewSeller;
+        Update: Partial<NewSeller>;
+        Relationships: [];
+      };
+      orders: {
+        Row: Order;
+        Insert: NewOrder;
+        Update: Partial<NewOrder>;
+        Relationships: [
+          {
+            foreignKeyName: "orders_listing_id_fkey";
             columns: ["listing_id"];
             isOneToOne: false;
             referencedRelation: "listings";
@@ -59,7 +120,7 @@ export const LISTING_IMAGES_BUCKET = "listing-images";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
 
-export class SupabaseConfigError extends Error {
+export class SupabaseConfigError extends ConfigError {
   constructor() {
     super(
       "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",

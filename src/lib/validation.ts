@@ -37,6 +37,8 @@ export type ListingField =
 
 export type MessageField = "buyer_email" | "message";
 
+export type ConnectField = "email";
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -48,6 +50,11 @@ export function isUuid(value: unknown): value is string {
 function text(value: unknown): string {
   if (typeof value === "number") return String(value);
   return typeof value === "string" ? value.trim() : "";
+}
+
+/** Listings keep the email as typed, so compare sellers in lowercase. */
+export function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
 }
 
 function emailError(email: string): string | undefined {
@@ -127,6 +134,17 @@ export function validateMessage(
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, data: { buyer_email, message } };
+}
+
+/** Used by both the connect form and POST /api/stripe/connect. */
+export function validateConnect(
+  input: Record<string, unknown>,
+): Result<{ email: string }, ConnectField> {
+  const email = normalizeEmail(text(input.email));
+  const error = emailError(email);
+  return error
+    ? { ok: false, errors: { email: error } }
+    : { ok: true, data: { email } };
 }
 
 export function imageFileError(file: {

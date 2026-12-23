@@ -1,11 +1,13 @@
 import { cache } from "react";
 
+import { findSellersAcceptingPayments } from "@/lib/sellers";
 import { getSupabase, type Listing } from "@/lib/supabase";
-import { isUuid } from "@/lib/validation";
+import { isUuid, normalizeEmail } from "@/lib/validation";
 
 export const PAGE_SIZE = 30;
 
-export type ListingsPage = { listings: Listing[]; hasMore: boolean };
+export type BrowseListing = Listing & { seller_accepts_payments: boolean };
+export type ListingsPage = { listings: BrowseListing[]; hasMore: boolean };
 
 /** Builds a quoted PostgREST `ilike` pattern that matches the text literally. */
 function containsPattern(query: string): string {
@@ -40,8 +42,16 @@ export async function searchListings({
 
   const { data, error } = await request;
   if (error) throw error;
+
+  const listings = data.slice(0, PAGE_SIZE);
+  const sellers = await findSellersAcceptingPayments(
+    listings.map((listing) => listing.seller_email),
+  );
   return {
-    listings: data.slice(0, PAGE_SIZE),
+    listings: listings.map((listing) => ({
+      ...listing,
+      seller_accepts_payments: sellers.has(normalizeEmail(listing.seller_email)),
+    })),
     hasMore: data.length > PAGE_SIZE,
   };
 }

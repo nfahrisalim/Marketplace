@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { SupabaseConfigError } from "@/lib/supabase";
+import { ConfigError } from "@/lib/config-error";
 import { isRecord } from "@/lib/validation";
 
 export type ApiErrorBody = {
@@ -18,7 +18,7 @@ export function apiError(
 
 /** Logs the cause on the server and returns a message that is safe to show. */
 export function handleApiError(cause: unknown, message: string) {
-  if (cause instanceof SupabaseConfigError) return apiError(cause.message, 503);
+  if (cause instanceof ConfigError) return apiError(cause.message, 503);
   console.error(message, cause);
   return apiError(message, 500);
 }

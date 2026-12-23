@@ -16,15 +16,14 @@ import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { CATEGORIES, categoryName } from "@/lib/categories";
 import { errorMessage, requestJson } from "@/lib/client-api";
-import type { ListingsPage } from "@/lib/listings";
-import type { Listing } from "@/lib/supabase";
+import type { BrowseListing, ListingsPage } from "@/lib/listings";
 import { cn } from "@/lib/utils";
 
 const SEARCH_DELAY_MS = 300;
 
 type Results = {
   key: string;
-  listings: Listing[];
+  listings: BrowseListing[];
   hasMore: boolean;
   error?: string;
 };

@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, CircleCheck } from "lucide-react";
 
+import { Badge } from "@/components/badge";
+import { BuyNow } from "@/components/buy-now";
 import { ListingPhoto } from "@/components/listing-photo";
 import { MessageSeller } from "@/components/message-seller";
 import { Notice } from "@/components/notice";
@@ -14,6 +16,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { categoryName } from "@/lib/categories";
 import { formatPrice, formatTimeAgo } from "@/lib/format";
 import { getListing } from "@/lib/listings";
+import { getCheckoutState, UNAVAILABLE_MESSAGES } from "@/lib/payments";
+import { findSellersAcceptingPayments } from "@/lib/sellers";
 import { SupabaseConfigError, type Listing } from "@/lib/supabase";
 
 type Props = {
@@ -68,6 +72,9 @@ async function ListingDetails({ params, searchParams }: Props) {
   const { listing, loadedAt } = result;
   if (!listing) notFound();
 
+  const sellers = await findSellersAcceptingPayments([listing.seller_email]);
+  const checkout = getCheckoutState(listing, sellers.size > 0);
+
   return (
     <div className={layoutClass}>
       <ListingPhoto
@@ -89,7 +96,19 @@ async function ListingDetails({ params, searchParams }: Props) {
         <div className="font-heading text-3xl leading-tight">
           <h1>{listing.title}</h1>
           <p>{formatPrice(listing.price)}</p>
+          {checkout === "sold" && (
+            <Badge tone="dark" className="mt-2">
+              Sold
+            </Badge>
+          )}
         </div>
+        {checkout === "available" ? (
+          <BuyNow listingId={listing.id} />
+        ) : (
+          <p className="rounded-2xl bg-panel px-4 py-3 text-muted-foreground">
+            {UNAVAILABLE_MESSAGES[checkout]}
+          </p>
+        )}
         <div className="text-lg">
           <p>Listed {formatTimeAgo(listing.created_at, loadedAt)}</p>
           {listing.location && <p>in {listing.location}</p>}

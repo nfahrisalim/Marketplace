@@ -1,10 +1,12 @@
 import Link from "next/link";
 
+import { Badge } from "@/components/badge";
 import { ListingPhoto } from "@/components/listing-photo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { categoryName } from "@/lib/categories";
 import { formatPrice } from "@/lib/format";
-import type { Listing } from "@/lib/supabase";
+import type { BrowseListing } from "@/lib/listings";
+import { getCheckoutState } from "@/lib/payments";
 
 export type View = "grid" | "list";
 
@@ -14,21 +16,37 @@ const listClass = "flex flex-col gap-4";
 const linkClass =
   "group rounded-3xl outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background";
 
-type ItemProps = { listing: Listing; eager: boolean };
+type ItemProps = { listing: BrowseListing; eager: boolean };
 
 // The first row is visible on load, so its photos should not be lazy.
 const EAGER_COUNT = 5;
 
+function SaleBadge({ listing }: { listing: BrowseListing }) {
+  const state = getCheckoutState(listing, listing.seller_accepts_payments);
+  if (state !== "available" && state !== "sold") return null;
+  return (
+    <Badge
+      tone={state === "sold" ? "dark" : "primary"}
+      className="absolute top-2 left-2 px-2.5 text-sm"
+    >
+      {state === "sold" ? "Sold" : "Buy Now"}
+    </Badge>
+  );
+}
+
 function GridItem({ listing, eager }: ItemProps) {
   return (
     <Link href={`/item/${listing.id}`} className={`${linkClass} block`}>
-      <ListingPhoto
-        src={listing.image_url}
-        alt={listing.title}
-        eager={eager}
-        sizes="(min-width: 1280px) 16vw, (min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw"
-        className="aspect-square"
-      />
+      <div className="relative">
+        <ListingPhoto
+          src={listing.image_url}
+          alt={listing.title}
+          eager={eager}
+          sizes="(min-width: 1280px) 16vw, (min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw"
+          className="aspect-square"
+        />
+        <SaleBadge listing={listing} />
+      </div>
       <div className="px-2 pt-3">
         <p className="text-2xl font-medium">{formatPrice(listing.price)}</p>
         <p className="line-clamp-2 break-words group-hover:underline">
@@ -46,13 +64,16 @@ function ListItem({ listing, eager }: ItemProps) {
       href={`/item/${listing.id}`}
       className={`${linkClass} flex gap-4 bg-panel p-3 sm:gap-6`}
     >
-      <ListingPhoto
-        src={listing.image_url}
-        alt={listing.title}
-        eager={eager}
-        sizes="160px"
-        className="size-28 shrink-0 rounded-2xl sm:size-40"
-      />
+      <div className="relative shrink-0">
+        <ListingPhoto
+          src={listing.image_url}
+          alt={listing.title}
+          eager={eager}
+          sizes="160px"
+          className="size-28 rounded-2xl sm:size-40"
+        />
+        <SaleBadge listing={listing} />
+      </div>
       <div className="min-w-0 flex-1 py-1">
         <p className="text-2xl font-medium">{formatPrice(listing.price)}</p>
         <p className="line-clamp-2 text-lg break-words group-hover:underline">
@@ -73,7 +94,7 @@ export function ListingResults({
   listings,
   view,
 }: {
-  listings: Listing[];
+  listings: BrowseListing[];
   view: View;
 }) {
   const Item = view === "list" ? ListItem : GridItem;
