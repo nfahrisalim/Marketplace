@@ -123,7 +123,8 @@ Use a free Stripe sandbox. You do not need to enter business or bank details.
 
 1. Create an account at [dashboard.stripe.com/register](https://dashboard.stripe.com/register) and verify your email. Skip the welcome questions, then select **Go to sandbox**. Ignore the prompts to verify your account or switch to a live account.
 2. Turn on Connect: open **More > Connect** in the sidebar and select **Get started**. Keep **Your merchants collect payments directly** selected, then select **Continue**. Creating seller accounts fails until this is done.
-3. Copy the keys that start with `pk_test_` and `sk_test_` from **Developers > API keys**. The Developers menu is at the bottom left.
+3. Turn on [Accounts v1 support](https://dashboard.stripe.com/settings/developers/api-policies/feat_accounts_v1_support): select **Edit**, then **Enable**, then **Save**. New Stripe accounts have it off, and this app needs it to create seller accounts.
+4. Copy the keys that start with `pk_test_` and `sk_test_` from **Developers > API keys**. The Developers menu is at the bottom left.
 
 ### 3. Add the environment variables
 
@@ -210,7 +211,7 @@ Use sandbox keys throughout. No real money moves.
    It prints a temporary `whsec_...`. Use it as `STRIPE_WEBHOOK_SECRET` in `.env.local` while the command runs, and restart `npm run dev`. It is not the secret that Vercel needs. Skip this step on a deployed site.
 
 2. **Create a listing** with a price of at least $0.50. It shows "Seller hasn't enabled online checkout yet".
-3. **Connect the seller.** Open `/connect`, enter the listing's email and complete the form with [Stripe's test values](https://docs.stripe.com/connect/testing), such as SMS code `000000`. `/connect` should show **Ready to sell**.
+3. **Connect the seller.** Open `/connect`, enter the listing's email and complete the form with [Stripe's test values](https://docs.stripe.com/connect/testing), such as SMS code `000-000`. Use a different email on Stripe's form than your own Stripe login. `/connect` should show **Ready to sell**.
 4. **Buy it.** Open the listing, select **Buy Now** and pay with:
 
    | Field | Value |
@@ -267,6 +268,7 @@ src/
     validation.ts             Rules shared by the forms and the API
     categories.ts             Category list
 docs/screenshots/             Images in this file
+docs/stripe-integration.md    What the Stripe integration changed, and why
 scripts/create-webhook.mjs    Registers the Stripe webhook
 supabase-schema.sql           Tables, storage, policies and triggers
 supabase-migration-stripe.sql Adds payments to an existing database
@@ -429,7 +431,7 @@ Errors return a message, plus one message per field when validation fails:
 | Listing shows blue hatching instead of a photo | It has no photo, or its `image_url` is not in this project's `listing-images` bucket. |
 | `already exists` when running the schema | It was already run, or another app uses the same names. To add payments, run `supabase-migration-stripe.sql` instead. |
 | "Payments are not configured" | Set `SUPABASE_SECRET_KEY`, then restart or redeploy. |
-| "Could not start Stripe onboarding" | The cause is in the server log. "You can only create new accounts if you've signed up for Connect" means [Connect is not turned on](#2-prepare-stripe). An error about `sellers` means the SQL migration was not run. |
+| "Could not start Stripe onboarding" | The cause is in the server log. "You can only create new accounts if you've signed up for Connect" means [Connect is not turned on](#2-prepare-stripe). "Stripe no longer recommends Accounts v1" means [Accounts v1 support is off](#2-prepare-stripe). An error about `sellers` means the SQL migration was not run. |
 | "belongs to another Stripe platform or was disconnected" | The saved account does not match `STRIPE_SECRET_KEY`, usually after switching sandboxes. Delete that seller's row in `sellers`, then connect again. |
 | No **Buy Now** on a listing | The seller's status must be "Ready to sell" on `/connect`, with the same email as the listing. Check `SUPABASE_SECRET_KEY` too. |
 | Webhook returns `400` | `STRIPE_WEBHOOK_SECRET` is for a different endpoint. `stripe listen` and the deployed webhook have different secrets. |
